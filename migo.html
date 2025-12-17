@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Migo.ai | Ultra Edition</title>
+    
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Fira+Code&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --primary: #ff9500; --bg: #050505; --surface: #111; --border: #222; }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Cairo', sans-serif; background-color: var(--bg); color: #fff; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* Login */
+        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background-image: radial-gradient(circle at 50% 50%, #111 0%, #000 80%); }
+        .logo-icon { font-size: 4rem; color: var(--primary); margin-bottom: 15px; animation: float 3s infinite ease-in-out; }
+        .login-box { width: 100%; max-width: 350px; background: rgba(20,20,20,0.95); padding: 30px; border-radius: 20px; border: 1px solid var(--primary); box-shadow: 0 0 50px rgba(255, 149, 0, 0.2); text-align: center; }
+        .server-select { width: 100%; padding: 12px; background: #1a1a1a; color: #fff; border: 1px solid #444; border-radius: 8px; margin-bottom: 15px; outline: none; cursor: pointer; }
+        .code-input { width: 100%; padding: 14px; background: #000; border: 1px solid #333; color: var(--primary); border-radius: 8px; font-family: 'Fira Code'; outline: none; text-align: center; letter-spacing: 3px; font-size: 1.1rem; margin-bottom: 20px; }
+        .login-btn { width: 100%; padding: 14px; background: var(--primary); color: #000; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; font-size: 1rem; }
+
+        /* App */
+        #app-screen { display: none; flex-direction: column; height: 100%; }
+        header { padding: 15px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .brand { font-weight: 800; color: var(--primary); font-size: 1.2rem; display: flex; gap: 8px; align-items: center; }
+        .header-icons { display: flex; gap: 15px; }
+        .icon-btn { color: #888; font-size: 1.2rem; cursor: pointer; transition: 0.3s; }
+        .icon-btn:hover { color: var(--primary); }
+
+        #chat-history { flex: 1; overflow-y: auto; padding: 15px; padding-bottom: 30px; scroll-behavior: smooth; background: radial-gradient(circle at center, #0a0a0a 0%, #000 100%); }
+        .msg { max-width: 85%; padding: 12px 16px; border-radius: 18px; margin-bottom: 12px; font-size: 0.95rem; line-height: 1.6; word-wrap: break-word; position: relative; }
+        .user-msg { background: var(--primary); color: #000; align-self: flex-start; margin-left: auto; border-bottom-left-radius: 4px; }
+        .bot-msg { background: #1a1a1a; border: 1px solid #333; color: #eee; align-self: flex-end; margin-right: auto; border-bottom-right-radius: 4px; }
+        .bot-msg img { max-width: 100%; border-radius: 12px; margin-top: 10px; border: 1px solid #444; display: block; cursor: pointer; transition: 0.2s; }
+        .img-hint { font-size: 0.6rem; color: #666; text-align: center; display: block; margin-top: 5px; }
+
+        .input-area { padding: 15px; background: var(--surface); border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
+        .chat-input { flex: 1; background: #000; border: 1px solid #333; color: #fff; padding: 14px 20px; border-radius: 30px; outline: none; font-size: 1rem; }
+        .mic-btn, .send-btn { width: 50px; height: 50px; border-radius: 50%; background: #222; display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; font-size: 1.2rem; transition: 0.2s; border: 1px solid #333; }
+        .send-btn { background: var(--primary); color: #000; border: none; }
+        .mic-btn.listening { background: #ff4444; border-color: #ff4444; animation: pulse 1.5s infinite; }
+
+        /* Modals */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 10000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: #151515; padding: 25px; border-radius: 20px; border: 1px solid var(--primary); width: 85%; max-width: 320px; text-align: center; }
+        .modal-title { color: var(--primary); font-size: 1.2rem; font-weight: bold; margin-bottom: 20px; display: block; }
+        .action-btn { background: #222; color: #fff; border: 1px solid #333; width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; }
+        .action-btn:hover { background: var(--primary); color: #000; }
+        .close-btn { margin-top: 10px; background: transparent; border: none; color: #666; cursor: pointer; text-decoration: underline; }
+        
+        #watermark-canvas { display: none; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); box-shadow: 0 0 20px rgba(255, 68, 68, 0.5); } 100% { transform: scale(1); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .dev-credit { position: absolute; bottom: 20px; width: 100%; text-align: center; color: #444; font-size: 0.7rem; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <i class="fas fa-brain logo-icon"></i>
+        <h1 style="margin: 0; margin-bottom: 20px; font-family: 'Fira Code';">Migo.ai</h1>
+        <div class="login-box">
+            <label style="display:block; text-align:right; color:#888; font-size:0.8rem; margin-bottom:5px;">اختر السيرفر</label>
+            <select class="server-select" id="server-choice">
+                <option value="YE">🇾🇪 سيرفر اليمن (Migo YE)</option>
+                <option value="CN">🇨🇳 سيرفر الصين (Migo CN)</option>
+            </select>
+            <label style="display:block; text-align:right; color:#888; font-size:0.8rem; margin-bottom:5px;">كود الوصول</label>
+            <input type="password" id="pass-code" class="code-input" placeholder="ACCESS CODE">
+            <button class="login-btn" onclick="login()">دخول النظام 🚀</button>
+        </div>
+        <div class="dev-credit">Developed by Eng. Mohammed Al-Joffi</div>
+    </div>
+
+    <div id="app-screen">
+        <header>
+            <div class="brand"><i class="fas fa-robot"></i> Migo.ai</div>
+            <div class="header-icons">
+                <div class="icon-btn" onclick="clearMemory()" title="مسح الذاكرة" style="color:#ffcc00;"><i class="fas fa-eraser"></i></div>
+                <div class="icon-btn" onclick="openChatOptions()" title="حفظ"><i class="fas fa-save"></i></div>
+                <div class="icon-btn" onclick="openInfo()" title="معلومات"><i class="fas fa-info-circle"></i></div>
+                <div class="icon-btn" onclick="logout()" title="خروج" style="color:#ff4444;"><i class="fas fa-sign-out-alt"></i></div>
+            </div>
+        </header>
+
+        <div id="chat-history">
+            </div>
+
+        <div class="input-area">
+            <div class="mic-btn" id="mic-btn" onclick="toggleVoice()"><i class="fas fa-microphone"></i></div>
+            <input type="text" class="chat-input" id="user-input" placeholder="اكتب أو تحدث...">
+            <div class="send-btn" onclick="handleChat()"><i class="fas fa-paper-plane"></i></div>
+        </div>
+    </div>
+
+    <div id="img-options-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-title">خيارات الصورة 🎨</span>
+            <button class="action-btn" onclick="saveImageWithWatermark()"><i class="fas fa-download"></i> حفظ (2K Ultra HD + شعار ذهبي)</button>
+            <button class="close-btn" onclick="closeModal('img-options-modal')">إلغاء</button>
+        </div>
+    </div>
+    <div id="chat-options-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-title">تصدير المحادثة 💾</span>
+            <button class="action-btn" onclick="exportChat('pdf')"><i class="fas fa-file-pdf"></i> حفظ كـ PDF</button>
+            <button class="action-btn" onclick="exportChat('img')"><i class="fas fa-image"></i> حفظ كصورة طويلة</button>
+            <button class="action-btn" onclick="exportChat('txt')"><i class="fas fa-file-alt"></i> حفظ كنص (Text)</button>
+            <button class="close-btn" onclick="closeModal('chat-options-modal')">إلغاء</button>
+        </div>
+    </div>
+    <div id="info-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-title">معلومات النظام</span>
+            <p style="margin-bottom:10px; color:#aaa;">Migo.ai Ultra Edition</p>
+            <p style="margin-bottom:10px;">المطور: <b>Eng. Mohammed Al-Joffi</b></p>
+            <p style="margin-bottom:20px; color:#00ff88; font-family:'Fira Code';">Linked to EasyLife.it</p>
+            <button class="close-btn" onclick="closeModal('info-modal')">إغلاق</button>
+        </div>
+    </div>
+
+    <canvas id="watermark-canvas"></canvas>
+
+    <script>
+        // ==========================================
+        // 🔐 الدخول والخروج
+        // ==========================================
+        const SECRET_CODE = "713555118783555118MIGO"; const MASTER_KEY = "migo"; const SESSION_KEY = "migo_ultra_session"; 
+        const CHAT_STORAGE_KEY = "migo_chat_history_ultra";
+
+        if(localStorage.getItem(SESSION_KEY) === "true") { showApp(); }
+
+        function login() { 
+            const input = document.getElementById("pass-code").value.trim(); 
+            if (input === SECRET_CODE || input.toLowerCase() === MASTER_KEY) { 
+                localStorage.setItem(SESSION_KEY, "true"); 
+                showApp(); 
+            } else { alert("⛔ الكود خطأ!"); } 
+        }
+        function logout() { localStorage.removeItem(SESSION_KEY); location.reload(); }
+        
+        function showApp() { 
+            document.getElementById("login-screen").style.display = "none"; 
+            document.getElementById("app-screen").style.display = "flex"; 
+            loadChatHistory();
+        }
+
+        // ==========================================
+        // 🧠 الذاكرة طويلة المدى
+        // ==========================================
+        let chatMemory = [];
+
+        function loadChatHistory() {
+            const savedHistory = localStorage.getItem(CHAT_STORAGE_KEY);
+            const chatBox = document.getElementById("chat-history");
+            if (savedHistory) {
+                const parsedHistory = JSON.parse(savedHistory);
+                chatBox.innerHTML = "";
+                parsedHistory.forEach(item => {
+                    const div = document.createElement("div");
+                    div.className = `msg ${item.role === 'user' ? 'user-msg' : 'bot-msg'}`;
+                    div.innerHTML = item.html;
+                    if (item.html.includes("<img")) {
+                        const img = div.querySelector("img");
+                        if(img) img.ondblclick = function() { openImgOptions(this.src); };
+                    }
+                    chatBox.appendChild(div);
+                    const cleanText = item.text || div.innerText; 
+                    chatMemory.push(`${item.role === 'user' ? 'User' : 'Migo'}: ${cleanText}`);
+                });
+                addMsg(`<i class="fas fa-history"></i> تم استرجاع الذكريات السابقة...`, "bot-msg", false);
+            } else {
+                addMsg(`أهلاً يا هندسة! 👋<br>أنا <b>ميجو</b>. ذاكرتي قوية جداً، والصور الآن بدقة 2K فائقة الوضوح.`, "bot-msg");
+            }
+            scrollToBottom();
+        }
+
+        function saveMessageToStorage(role, htmlContent, plainText) {
+            let history = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || "[]");
+            history.push({ role: role, html: htmlContent, text: plainText });
+            localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(history));
+        }
+
+        function clearMemory() {
+            if(confirm("هل أنت متأكد من مسح الذاكرة؟")) {
+                localStorage.removeItem(CHAT_STORAGE_KEY);
+                chatMemory = [];
+                document.getElementById("chat-history").innerHTML = "";
+                addMsg("تم مسح الذاكرة. 🧹<br>نبدأ من جديد!", "bot-msg");
+            }
+        }
+
+        // ==========================================
+        // 🎙️ الصوت والشات والرسم (2K Portrait)
+        // ==========================================
+        let recognition; let isListening = false;
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition(); recognition.continuous = false; recognition.interimResults = true; recognition.lang = 'ar-SA';
+            recognition.onstart = function() { isListening = true; document.getElementById('mic-btn').classList.add('listening'); document.getElementById('user-input').placeholder = "تحدث الآن..."; };
+            recognition.onresult = function(e) { let t = ''; for (let i = e.resultIndex; i < e.results.length; ++i) if (e.results[i].isFinal) t += e.results[i][0].transcript; if (t) document.getElementById('user-input').value = t; };
+            recognition.onend = function() { isListening = false; document.getElementById('mic-btn').classList.remove('listening'); document.getElementById('user-input').placeholder = "اكتب أو تحدث..."; };
+        }
+        function toggleVoice() { if (!recognition) { alert("المتصفح لا يدعم الصوت"); return; } isListening ? recognition.stop() : recognition.start(); }
+
+        const SYSTEM_INSTRUCTION = "You are Migo.ai, developed by Eng. Mohammed Al-Joffi. Linked to EasyLife.it. Helpful and smart.";
+
+        async function handleChat() {
+            const inputElem = document.getElementById("user-input");
+            const text = inputElem.value.trim();
+            if (!text) return;
+            if(isListening) recognition.stop();
+
+            addMsg(text, "user-msg"); 
+            inputElem.value = "";
+            const loadingId = addMsg('<i class="fas fa-circle-notch fa-spin"></i> جاري التفكير...', "bot-msg", false);
+
+            const isDrawing = /ارسم|رسم|صورة|تخيل|draw|image/i.test(text);
+
+            try {
+                if (isDrawing) {
+                    // --- مسار الرسم (2K Portrait) ---
+                    const transRes = await fetch(`https://text.pollinations.ai/translate to english: ${text}`);
+                    const englishPrompt = await transRes.text();
+                    const seed = Math.floor(Math.random() * 9999);
+                    // تعديل الدقة لتكون 2K طولية (1440x2560)
+                    const hdParams = "&width=1440&height=2560&model=flux-pro&enhance=true";
+                    const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(englishPrompt)}?seed=${seed}&nologo=true${hdParams}`;
+                    
+                    const img = new Image();
+                    img.crossOrigin = "Anonymous";
+                    img.onload = () => {
+                        const msgDiv = document.getElementById(loadingId);
+                        const finalHtml = `🎨 <b>تم الرسم (2K Ultra HD):</b><br><img src="${imgUrl}" ondblclick="openImgOptions(this.src)"><span class="img-hint">(اضغط مرتين للحفظ بالشعار الذهبي)</span>`;
+                        msgDiv.innerHTML = finalHtml;
+                        saveMessageToStorage('bot', finalHtml, `[Image: ${englishPrompt}]`);
+                        scrollToBottom();
+                    };
+                    img.src = imgUrl;
+                } else {
+                    // --- مسار الدردشة ---
+                    const recentContext = chatMemory.slice(-20).join("\n");
+                    const fullQuery = `${SYSTEM_INSTRUCTION}\n\nHistory:\n${recentContext}\n\nUser: ${text}\nMigo:`;
+                    const response = await fetch(`https://text.pollinations.ai/${encodeURIComponent(fullQuery)}`);
+                    const reply = await response.text();
+                    const formattedReply = reply.replace(/\n/g, "<br>").replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+                    document.getElementById(loadingId).innerHTML = formattedReply;
+                    saveMessageToStorage('bot', formattedReply, reply);
+                    chatMemory.push(`Migo: ${reply}`);
+                }
+            } catch (e) { document.getElementById(loadingId).innerHTML = "❌ خطأ في الاتصال."; }
+            scrollToBottom();
+        }
+
+        function addMsg(html, className, save = true) {
+            const div = document.createElement("div");
+            div.className = `msg ${className}`; div.innerHTML = html; div.id = "msg-" + Date.now();
+            document.getElementById("chat-history").appendChild(div); scrollToBottom();
+            if (save && className === 'user-msg') { saveMessageToStorage('user', html, div.innerText); chatMemory.push(`User: ${div.innerText}`); }
+            return div.id;
+        }
+        function scrollToBottom() { const c = document.getElementById("chat-history"); c.scrollTop = c.scrollHeight; }
+
+        // ==========================================
+        // 🖼️ الشعار الاحترافي (3D Gold Effect)
+        // ==========================================
+        let currentImgUrl = "";
+        function openImgOptions(url) { currentImgUrl = url; document.getElementById("img-options-modal").style.display = "flex"; }
+        function saveImageWithWatermark() {
+            const canvas = document.getElementById("watermark-canvas");
+            const ctx = canvas.getContext("2d");
+            const img = new Image();
+            img.crossOrigin = "Anonymous";
+            img.onload = () => {
+                canvas.width = img.width; canvas.height = img.height;
+                ctx.drawImage(img, 0, 0);
+                
+                const line1 = "MIGO.AI"; const line2 = "Eng: Mohammed Al-Joffi";
+                const baseSize = Math.max(16, img.width / 40); // حجم أكبر قليلاً
+                const font1Size = baseSize * 1.4; const font2Size = baseSize * 0.8;
+                const padding = img.width * 0.03; 
+                const bottomX = img.width - padding; const bottomY = img.height - padding;
+
+                ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+                
+                // إعداد تأثير الظل الـ 3D القوي
+                ctx.shadowColor = "rgba(0,0,0,0.8)"; 
+                ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 4; ctx.shadowBlur = 8;
+
+                // إعداد التدرج الذهبي/البرتقالي للنص
+                const gradient = ctx.createLinearGradient(bottomX - img.width*0.3, bottomY, bottomX, bottomY);
+                gradient.addColorStop(0, "#ffdd00"); // ذهبي فاتح
+                gradient.addColorStop(0.5, "#ff9500"); // برتقالي ميجو
+                gradient.addColorStop(1, "#ffaa00"); // ذهبي غامق
+
+                // رسم السطر الثاني (الصغير)
+                ctx.font = `bold ${font2Size}px 'Fira Code', sans-serif`;
+                ctx.fillStyle = gradient;
+                ctx.fillText(line2, bottomX, bottomY);
+
+                // رسم السطر الأول (الكبير)
+                ctx.font = `900 ${font1Size}px 'Fira Code', sans-serif`; // خط أعرض (900 weight)
+                ctx.fillStyle = gradient; 
+                ctx.fillText(line1, bottomX, bottomY - (font1Size * 1.3));
+
+                const link = document.createElement("a"); link.download = `Migo_2K_${Date.now()}.png`;
+                link.href = canvas.toDataURL("image/png", 1.0); // جودة قصوى
+                link.click();
+                closeModal("img-options-modal");
+            };
+            img.src = currentImgUrl;
+        }
+
+        // ==========================================
+        // 💾 تصدير المحادثة
+        // ==========================================
+        function openChatOptions() { document.getElementById("chat-options-modal").style.display = "flex"; }
+        function openInfo() { document.getElementById("info-modal").style.display = "flex"; }
+        function closeModal(id) { document.getElementById(id).style.display = "none"; }
+        async function exportChat(type) {
+            const chatBox = document.getElementById("chat-history");
+            if(type === 'txt') {
+                let history = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || "[]");
+                let text = "--- Migo.ai Full History ---\n\n";
+                history.forEach(m => { text += `${m.role === 'user' ? 'User' : 'Migo'}: ${m.text}\n\n`; });
+                const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); link.download = "Migo_Chat.txt"; link.click();
+            } else if(type === 'img') {
+                html2canvas(chatBox, { backgroundColor: "#000" }).then(canvas => { const link = document.createElement("a"); link.download = "Migo_Chat.png"; link.href = canvas.toDataURL(); link.click(); });
+            } else if(type === 'pdf') {
+                const { jsPDF } = window.jspdf; const doc = new jsPDF();
+                html2canvas(chatBox).then(canvas => { const imgData = canvas.toDataURL('image/png'); const pdfWidth = doc.internal.pageSize.getWidth(); const pdfHeight = (canvas.height * pdfWidth) / canvas.width; doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight); doc.save("Migo_Chat.pdf"); });
+            }
+            closeModal("chat-options-modal");
+        }
+        document.getElementById("user-input").addEventListener("keypress", (e) => { if (e.key === "Enter") handleChat(); });
+    </script>
+</body>
+</html>
+
+
